@@ -109,6 +109,8 @@ pip install transformers==4.47.1
 pip install imageio[ffmpeg]
 
 pip install opencv-python
+
+pip install decord
 ```
 
 &nbsp;
