@@ -1,9 +1,15 @@
+#!/usr/bin/env bash
+(
+set -e
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+source examples/wanvideo/model_training/launch_14b.sh
+
 ##################################################################################################################################################
 #########################################################      Train OmniVCus      ###############################################################
 ##################################################################################################################################################
 
 # part_0
-accelerate launch --config_file examples/wanvideo/model_training/full/accelerate_config_14B.yaml examples/wanvideo/model_training/train.py \
+wan_14b_launch train examples/wanvideo/model_training/train.py \
   --dataset_base_path ../VideoCus-Factory \
   --dataset_metadata_path ../VideoCus-Factory/T2V_data/train_csv/part_0_aug.csv \
   --data_file_keys "video,vace_video,vace_reference_image" \
@@ -21,7 +27,8 @@ accelerate launch --config_file examples/wanvideo/model_training/full/accelerate
   --use_gradient_checkpointing_offload \
   --max_timestep_boundary 1 \
   --min_timestep_boundary 0.358 \
-  --initialize_model_on_cpu
+  --initialize_model_on_cpu \
+  "$@"
 
 
 # part_all
@@ -66,3 +73,4 @@ accelerate launch --config_file examples/wanvideo/model_training/full/accelerate
 #   --max_timestep_boundary 1 \
 #   --min_timestep_boundary 0.358 \
 #   --initialize_model_on_cpu
+)

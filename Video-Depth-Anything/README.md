@@ -59,14 +59,14 @@ bash get_weights.sh
 We write a dara parallel version for your convinience to process the data using 8 nodes with 8 GPUs per node as
 
 ```sh
-. process_data_depth.sh --part_id 0
-. process_data_depth.sh --part_id 1
-. process_data_depth.sh --part_id 2
-. process_data_depth.sh --part_id 3
-. process_data_depth.sh --part_id 4
-. process_data_depth.sh --part_id 5
-. process_data_depth.sh --part_id 6
-. process_data_depth.sh --part_id 7
+bash process_data_depth.sh --part_id 0
+bash process_data_depth.sh --part_id 1
+bash process_data_depth.sh --part_id 2
+bash process_data_depth.sh --part_id 3
+bash process_data_depth.sh --part_id 4
+bash process_data_depth.sh --part_id 5
+bash process_data_depth.sh --part_id 6
+bash process_data_depth.sh --part_id 7
 ```
 
 ### 4. Citation

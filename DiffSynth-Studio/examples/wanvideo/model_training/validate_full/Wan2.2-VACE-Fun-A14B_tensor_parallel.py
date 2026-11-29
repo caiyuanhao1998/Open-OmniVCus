@@ -22,6 +22,7 @@ from torch.distributed._tensor import Replicate, Shard
 from diffsynth.utils.data import save_video, VideoData
 from diffsynth.core import load_state_dict
 from diffsynth.pipelines.wan_video import WanVideoPipeline, ModelConfig
+from diffsynth.utils.wan_14b import parse_14b_inference_args, predict_sharded, shard_wan_14b
 
 
 # -----------------------------
@@ -168,31 +169,31 @@ class LitWanVACEA14BInfer(pl.LightningModule):
 
         local_rank = get_local_rank()
         torch.cuda.set_device(local_rank)
-        device_str = f"cuda:{local_rank}"
+        device_str = "cpu" if self.args.shard_model else f"cuda:{local_rank}"
+        if not self.args.shard_model:
+            try:
+                torch.set_default_device(device_str)
+            except Exception:
+                pass
 
-        try:
-            torch.set_default_device(device_str)
-        except Exception:
-            pass
-
-        # ✅ VRAM 管理：把 preparing/computation 绑到本 rank 的 device
-        vram_config = {
-            "offload_dtype": torch.bfloat16,
-            "offload_device": "cpu",
-            "onload_dtype": torch.bfloat16,
-            "onload_device": "cpu",
-            "preparing_dtype": torch.bfloat16,
-            "preparing_device": device_str,
-            "computation_dtype": torch.bfloat16,
-            "computation_device": device_str,
-        }
-
-        # ✅ vram_limit：按本 rank 的卡算（留 2GB buffer）
-        total_gb = torch.cuda.mem_get_info(device_str)[1] / (1024**3)
-        vram_limit = max(1.0, total_gb - 2.0)
+        vram_config = {}
+        vram_limit = None
+        if not self.args.shard_model:
+            vram_config = {
+                "offload_dtype": torch.bfloat16,
+                "offload_device": "cpu",
+                "onload_dtype": torch.bfloat16,
+                "onload_device": "cpu",
+                "preparing_dtype": torch.bfloat16,
+                "preparing_device": device_str,
+                "computation_dtype": torch.bfloat16,
+                "computation_device": device_str,
+            }
+            total_gb = torch.cuda.mem_get_info(device_str)[1] / (1024**3)
+            vram_limit = max(1.0, total_gb - 2.0)
 
         if is_rank0():
-            print(f"[rank {get_rank()}] init Wan2.2 A14B pipe on {device_str}, vram_limit={vram_limit:.2f} GB")
+            print(f"[rank {get_rank()}] init Wan2.2 A14B pipe on {device_str}, vram_limit={vram_limit}")
 
         self.pipe = WanVideoPipeline.from_pretrained(
             torch_dtype=torch.bfloat16,
@@ -245,6 +246,9 @@ class LitWanVACEA14BInfer(pl.LightningModule):
                 if unexpected:
                     print(f"[rank0][WARN] vace2 unexpected keys: {len(unexpected)}")
 
+        if self.args.shard_model:
+            shard_wan_14b(self.pipe)
+
         if hasattr(self.pipe, "set_progress_bar_config"):
             self.pipe.set_progress_bar_config(disable=True)
 
@@ -276,7 +280,10 @@ class LitWanVACEA14BInfer(pl.LightningModule):
                 negative_prompt=task.negative_prompt,
                 vace_video=v,
                 vace_reference_image=ref_img,
-                num_frames=task.num_frames,   # ✅ 始终传入
+                num_frames=task.num_frames,
+                height=task.height,
+                width=task.width,
+                num_inference_steps=self.args.num_inference_steps,
                 seed=task.seed,
                 tiled=task.tiled,
             )
@@ -317,7 +324,7 @@ def main():
         type=str,
         default="色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走",
     )
-    args = parser.parse_args()
+    args = parse_14b_inference_args(parser, sharding_devices=8)
 
     if args.input_txt:
         if not os.path.exists(args.input_txt):
@@ -346,6 +353,10 @@ def main():
     dl = torch.utils.data.DataLoader(ds, batch_size=1, shuffle=False, num_workers=0, collate_fn=collate_fn)
 
     model = LitWanVACEA14BInfer(args)
+
+    if args.shard_model:
+        predict_sharded(model, dl)
+        return
 
     trainer = pl.Trainer(
         accelerator="cuda",

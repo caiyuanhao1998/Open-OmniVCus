@@ -1,9 +1,15 @@
+#!/usr/bin/env bash
+(
+set -e
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+source examples/wanvideo/model_training/launch_14b.sh
+
 ####################################################################################################################
 ################################################## Train with OmniVCus #############################################
 ####################################################################################################################
 
 # part_0
-accelerate launch --config_file examples/wanvideo/model_training/full/accelerate_config_14B.yaml examples/wanvideo/model_training/train.py \
+wan_14b_launch train examples/wanvideo/model_training/train.py \
   --dataset_base_path ../VideoCus-Factory \
   --dataset_metadata_path ../VideoCus-Factory/T2V_data/train_csv/part_0_aug.csv \
   --data_file_keys "video,vace_video,vace_reference_image" \
@@ -18,7 +24,8 @@ accelerate launch --config_file examples/wanvideo/model_training/full/accelerate
   --output_path "./models/train/Wan2.1-VACE-14B_full_OmniVCus_part_0" \
   --trainable_models "vace" \
   --extra_inputs "vace_video,vace_reference_image" \
-  --use_gradient_checkpointing_offload
+  --use_gradient_checkpointing_offload \
+  "$@"
 
 
 # part_all
@@ -57,3 +64,4 @@ accelerate launch --config_file examples/wanvideo/model_training/full/accelerate
 #   --trainable_models "vace" \
 #   --extra_inputs "vace_video,vace_reference_image" \
 #   --use_gradient_checkpointing_offload
+)

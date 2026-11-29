@@ -114,17 +114,33 @@ pip install opencv-python
 &nbsp;
 
 ## 2. Data Preparation
-We suggest you download the VidGen-1M as the original text-video data pool.
+For a published OmniVCus split, fetch the original VIDGEN-1M videos
+referenced by its pairing CSV. The following example prepares
+`part_0_aug.csv` and writes a JSON manifest of the required ZIP entries.
 
 ```sh
 git lfs install
-git clone https://huggingface.co/datasets/Fudan-FUXI/VIDGEN-1M
-
-# or using the huggingface_hub
-pip install -U "huggingface-hub==0.26.2" --force-reinstall
+train_revision=44f70e864617b0209f013bd89b711d30bdf348cb
+vidgen_revision=9158f218b6b81694a7809b6ee74e30003d58a70e
+mkdir -p T2V_data
+huggingface-cli download CaiYuanhao/OmniVCus-Train train_csv/part_0_aug.csv \
+  --repo-type dataset --revision "$train_revision" --local-dir T2V_data
+GIT_LFS_SKIP_SMUDGE=1 git clone https://huggingface.co/datasets/Fudan-FUXI/VIDGEN-1M T2V_data/VIDGEN-1M
+GIT_LFS_SKIP_SMUDGE=1 git -C T2V_data/VIDGEN-1M checkout --detach "$vidgen_revision"
+python tools/vidgen_subset.py all \
+  --csv T2V_data/train_csv/part_0_aug.csv \
+  --pointers T2V_data/VIDGEN-1M \
+  --train-revision "$train_revision" --vidgen-revision "$vidgen_revision" \
+  --manifest T2V_data/VIDGEN-1M-OmniVCus-required.json \
+  --output T2V_data/VIDGEN-1M_unzip \
+  --receipt T2V_data/VIDGEN-1M-OmniVCus-download.json
 ```
 
-Place them into the path `T2V_data` and organize them as
+Use `part_all_aug.csv` for all published pairs. Repeat the command to
+resume and verify existing videos. The clone stores Git LFS pointers and
+the tool fetches the required MP4 entries by HTTP range. For data curation
+from captions, download `VidGen_1M_video_caption.json` into
+`T2V_data/VIDGEN-1M` with the same VIDGEN revision.
 
 ```sh
 |--T2V_data
@@ -235,34 +251,34 @@ We have provided about 140K processed data in the folder `T2V_data/label`. They 
 If you want to construct the data your self, please run the following commonds to construct the corresponding control conditions. We develop a data parallel version to speed up the data construction process, please use 8 x 8 GPUs for each condition construction as
 ```sh
 # 1. referece image condition & mask condition
-. process_data_customization.sh --part_id 0
-. process_data_customization.sh --part_id 1
-. process_data_customization.sh --part_id 2
-. process_data_customization.sh --part_id 3
-. process_data_customization.sh --part_id 4
-. process_data_customization.sh --part_id 5
-. process_data_customization.sh --part_id 6
-. process_data_customization.sh --part_id 7
+bash process_data_customization.sh --part_id 0
+bash process_data_customization.sh --part_id 1
+bash process_data_customization.sh --part_id 2
+bash process_data_customization.sh --part_id 3
+bash process_data_customization.sh --part_id 4
+bash process_data_customization.sh --part_id 5
+bash process_data_customization.sh --part_id 6
+bash process_data_customization.sh --part_id 7
 
 # 2. depth condition
-. process_data_depth.sh --part_id 0
-. process_data_depth.sh --part_id 1
-. process_data_depth.sh --part_id 2
-. process_data_depth.sh --part_id 3
-. process_data_depth.sh --part_id 4
-. process_data_depth.sh --part_id 5
-. process_data_depth.sh --part_id 6
-. process_data_depth.sh --part_id 7
+bash process_data_depth.sh --part_id 0
+bash process_data_depth.sh --part_id 1
+bash process_data_depth.sh --part_id 2
+bash process_data_depth.sh --part_id 3
+bash process_data_depth.sh --part_id 4
+bash process_data_depth.sh --part_id 5
+bash process_data_depth.sh --part_id 6
+bash process_data_depth.sh --part_id 7
 
 # 3. motion condition
-. process_data_track.sh --part_id 0
-. process_data_track.sh --part_id 1
-. process_data_track.sh --part_id 2
-. process_data_track.sh --part_id 3
-. process_data_track.sh --part_id 4
-. process_data_track.sh --part_id 5
-. process_data_track.sh --part_id 6
-. process_data_track.sh --part_id 7
+bash process_data_track.sh --part_id 0
+bash process_data_track.sh --part_id 1
+bash process_data_track.sh --part_id 2
+bash process_data_track.sh --part_id 3
+bash process_data_track.sh --part_id 4
+bash process_data_track.sh --part_id 5
+bash process_data_track.sh --part_id 6
+bash process_data_track.sh --part_id 7
 ```
 
 Please note that the depth condition here is predicted from the `Depth-Anything-V2` model. Yet the `Video-Depth-Anything` model is more advanced. Please enter the folder [`Open-OmniVCus/Video-Depth-Anything`](https://github.com/caiyuanhao1998/Open-OmniVCus/tree/master/Video-Depth-Anything) if you want to use the better model.
@@ -270,7 +286,7 @@ Please note that the depth condition here is predicted from the `Depth-Anything-
 We also provide the code visualize the track in video, please run
 
 ```sh
-. track_vis.sh
+bash track_vis.sh
 ```
 
 After constructing the data, you need to generate the csv file for training, run
@@ -282,14 +298,14 @@ python generate_csv_for_all_parts.py
 After constructing the data, to avoid copy-paste issue in the constructed videos, please run our data augmentation code for the reference image
 
 ```sh
-. data_augmentation.sh --part_id 0
-. data_augmentation.sh --part_id 1
-. data_augmentation.sh --part_id 2
-. data_augmentation.sh --part_id 3
-. data_augmentation.sh --part_id 4
-. data_augmentation.sh --part_id 5
-. data_augmentation.sh --part_id 6
-. data_augmentation.sh --part_id 7
+bash data_augmentation.sh --part_id 0
+bash data_augmentation.sh --part_id 1
+bash data_augmentation.sh --part_id 2
+bash data_augmentation.sh --part_id 3
+bash data_augmentation.sh --part_id 4
+bash data_augmentation.sh --part_id 5
+bash data_augmentation.sh --part_id 6
+bash data_augmentation.sh --part_id 7
 ```
 
 Then generate the csv training files for the augmented data

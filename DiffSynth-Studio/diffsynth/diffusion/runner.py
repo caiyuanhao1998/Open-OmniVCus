@@ -1,3 +1,4 @@
+import math
 import os, torch
 from tqdm import tqdm
 from accelerate import Accelerator
@@ -24,20 +25,32 @@ def launch_training_task(
         save_steps = args.save_steps
         num_epochs = args.num_epochs
     
-    optimizer = torch.optim.AdamW(model.trainable_modules(), lr=learning_rate, weight_decay=weight_decay)
+    shard_model = getattr(args, "shard_model", False)
+    optimizer = torch.optim.AdamW(
+        model.trainable_modules(),
+        lr=learning_rate,
+        weight_decay=weight_decay,
+        foreach=False if shard_model else None,
+    )
     scheduler = torch.optim.lr_scheduler.ConstantLR(optimizer)
     dataloader = torch.utils.data.DataLoader(dataset, shuffle=True, collate_fn=lambda x: x[0], num_workers=num_workers)
     
     model, optimizer, dataloader, scheduler = accelerator.prepare(model, optimizer, dataloader, scheduler)
     
     for epoch_id in range(num_epochs):
-        for data in tqdm(dataloader):
+        progress = tqdm(dataloader)
+        for data in progress:
             with accelerator.accumulate(model):
                 optimizer.zero_grad()
                 if dataset.load_from_cache:
                     loss = model({}, inputs=data)
                 else:
                     loss = model(data)
+                if shard_model:
+                    loss_value = loss.detach().item()
+                    if not math.isfinite(loss_value):
+                        raise FloatingPointError(f"Non-finite training loss: {loss_value}")
+                    progress.set_postfix(loss=loss_value)
                 accelerator.backward(loss)
                 optimizer.step()
                 model_logger.on_step_end(accelerator, model, save_steps)

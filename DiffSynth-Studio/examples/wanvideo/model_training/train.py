@@ -3,6 +3,7 @@ from diffsynth.core import UnifiedDataset
 from diffsynth.core.data.operators import LoadVideo, LoadAudio, ImageCropAndResize, ToAbsolutePath
 from diffsynth.pipelines.wan_video import WanVideoPipeline, ModelConfig
 from diffsynth.diffusion import *
+from diffsynth.utils.wan_14b import require_sharding_devices, shard_wan_14b
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 
@@ -23,6 +24,7 @@ class WanTrainingModule(DiffusionTrainingModule):
         task="sft",
         max_timestep_boundary=1.0,
         min_timestep_boundary=0.0,
+        shard_model=False,
     ):
         super().__init__()
         # Warning
@@ -33,7 +35,11 @@ class WanTrainingModule(DiffusionTrainingModule):
         # Load models
         model_configs = self.parse_model_configs(model_paths, model_id_with_origin_paths, fp8_models=fp8_models, offload_models=offload_models, device=device)
         tokenizer_config = ModelConfig(model_id="Wan-AI/Wan2.1-T2V-1.3B", origin_file_pattern="google/umt5-xxl/") if tokenizer_path is None else ModelConfig(tokenizer_path)
-        audio_processor_config = ModelConfig(model_id="Wan-AI/Wan2.2-S2V-14B", origin_file_pattern="wav2vec2-large-xlsr-53-english/") if audio_processor_path is None else ModelConfig(audio_processor_path)
+        audio_processor_config = None
+        if audio_processor_path is not None:
+            audio_processor_config = ModelConfig(audio_processor_path)
+        elif not shard_model:
+            audio_processor_config = ModelConfig(model_id="Wan-AI/Wan2.2-S2V-14B", origin_file_pattern="wav2vec2-large-xlsr-53-english/")
         self.pipe = WanVideoPipeline.from_pretrained(torch_dtype=torch.bfloat16, device=device, model_configs=model_configs, tokenizer_config=tokenizer_config, audio_processor_config=audio_processor_config)
         self.pipe = self.split_pipeline_units(task, self.pipe, trainable_models, lora_base_model)
         
@@ -45,6 +51,9 @@ class WanTrainingModule(DiffusionTrainingModule):
             task=task,
         )
         
+        if shard_model:
+            shard_wan_14b(self.pipe, training=True)
+
         # Store other configs
         self.use_gradient_checkpointing = use_gradient_checkpointing
         self.use_gradient_checkpointing_offload = use_gradient_checkpointing_offload
@@ -117,14 +126,30 @@ def wan_parser():
     parser.add_argument("--max_timestep_boundary", type=float, default=1.0, help="Max timestep boundary (for mixed models, e.g., Wan-AI/Wan2.2-I2V-A14B).")
     parser.add_argument("--min_timestep_boundary", type=float, default=0.0, help="Min timestep boundary (for mixed models, e.g., Wan-AI/Wan2.2-I2V-A14B).")
     parser.add_argument("--initialize_model_on_cpu", default=False, action="store_true", help="Whether to initialize models on CPU.")
+    parser.add_argument("--shard_model", action="store_true", help="Run 14B VACE training with one process across eight CUDA devices.")
     return parser
 
 
 if __name__ == "__main__":
     parser = wan_parser()
     args = parser.parse_args()
+    if args.shard_model:
+        if (
+            args.task not in {"sft", "sft:train"}
+            or args.trainable_models != "vace"
+            or args.lora_base_model is not None
+            or args.fp8_models
+            or args.offload_models
+        ):
+            parser.error("--shard_model supports BF16 supervised training of the 14B VACE branch.")
+        try:
+            require_sharding_devices(8)
+        except ValueError as error:
+            parser.error(str(error))
     accelerator = accelerate.Accelerator(
         gradient_accumulation_steps=args.gradient_accumulation_steps,
+        device_placement=not args.shard_model,
+        mixed_precision="bf16" if args.shard_model else None,
         kwargs_handlers=[accelerate.DistributedDataParallelKwargs(find_unused_parameters=args.find_unused_parameters)],
     )
     dataset = UnifiedDataset(
@@ -166,7 +191,8 @@ if __name__ == "__main__":
         fp8_models=args.fp8_models,
         offload_models=args.offload_models,
         task=args.task,
-        device="cpu" if args.initialize_model_on_cpu else accelerator.device,
+        device="cpu" if args.initialize_model_on_cpu or args.shard_model else accelerator.device,
+        shard_model=args.shard_model,
         max_timestep_boundary=args.max_timestep_boundary,
         min_timestep_boundary=args.min_timestep_boundary,
     )
