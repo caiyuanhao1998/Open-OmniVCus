@@ -44,8 +44,20 @@ This part of code implements the video depth control condition construction. If 
 
 ```bash
 conda activate videocus_factory
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
+
+For CUDA, install xFormers and MSLK from the PyTorch wheel index that matches
+the CUDA version of your installed PyTorch build.
+
+```bash
+vda_cuda_tag=$(python -c 'import torch; print("cu" + torch.version.cuda.replace(".", ""))')
+python -m pip install --index-url "https://download.pytorch.org/whl/$vda_cuda_tag" xformers "mslk>=1.0.0"
+```
+
+xFormers 0.0.36 uses `mslk` for attention. The `mslk==0.0.0` package on PyPI
+contains only metadata. For native MSLK kernels, choose a version pair
+from the [MSLK compatibility table](https://github.com/meta-pytorch/MSLK#release-compatibility-table).
 
 ### 2. Downloading Model
 
