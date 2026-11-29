@@ -295,27 +295,22 @@ We compare our OmniVCus with the state-of-the-art method VACE as follow:
 
 ### (b) 2.1-fast-14B model
 
-Both outputs use the same fused Fast DiT, prompt, reference image, and control video,
-with six UniPC steps at 15 fps, 49 frames at 832×480, CFG 1, and seed 0.
-The left output uses the official VACE adapter before OmniVCus training.
-The right output uses the trained OmniVCus adapter.
-
 <table align="center" border="0" cellspacing="0" cellpadding="0" style="border-collapse:collapse;border:0;">
 
   <tr>
     <td colspan="2" align="center" style="border:0;padding:6px 10px;font-style:italic;">(b1) a man holding a piece of paper in his hands as IMG1</td>
   </tr>
   <tr>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/33.png" width="500" alt="Depth 33 reference image"></td>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/33_depth.gif" width="500" alt="Depth 33 control video"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/33.png" width="400" alt="Depth 33 reference image"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/33_depth.gif" width="400" alt="Depth 33 control video"></td>
   </tr>
   <tr>
     <td align="center" style="border:0;padding-top:6px;font-weight:700;">Reference Image</td>
     <td align="center" style="border:0;padding-top:6px;font-weight:700;">Depth Video</td>
   </tr>
   <tr>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/33_vace.gif" width="500" alt="Depth 33 with the official VACE adapter"></td>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/33_our.gif" width="500" alt="Depth 33 with the trained OmniVCus adapter"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/33_vace.gif" width="400" alt="Depth 33 with the official VACE adapter"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/33_our.gif" width="400" alt="Depth 33 with the trained OmniVCus adapter"></td>
   </tr>
   <tr>
     <td align="center" style="border:0;padding-top:6px;font-weight:700;">Official VACE (Before OmniVCus Training)</td>
@@ -326,16 +321,16 @@ The right output uses the trained OmniVCus adapter.
     <td colspan="2" align="center" style="border:0;padding:6px 10px;font-style:italic;">(b2) a boy as in a medical gown and hairnet in a hospital room</td>
   </tr>
   <tr>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/65.png" width="500" alt="Mask 65 reference image"></td>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/65_mask.gif" width="500" alt="Mask 65 control video"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/65.png" width="400" alt="Mask 65 reference image"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/65_mask.gif" width="400" alt="Mask 65 control video"></td>
   </tr>
   <tr>
     <td align="center" style="border:0;padding-top:6px;font-weight:700;">Reference Image</td>
     <td align="center" style="border:0;padding-top:6px;font-weight:700;">Mask Video</td>
   </tr>
   <tr>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/65_vace.gif" width="500" alt="Mask 65 with the official VACE adapter"></td>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/65_our.gif" width="500" alt="Mask 65 with the trained OmniVCus adapter"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/65_vace.gif" width="400" alt="Mask 65 with the official VACE adapter"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.1_fast/65_our.gif" width="400" alt="Mask 65 with the trained OmniVCus adapter"></td>
   </tr>
   <tr>
     <td align="center" style="border:0;padding-top:6px;font-weight:700;">Official VACE (Before OmniVCus Training)</td>
@@ -417,27 +412,22 @@ The right output uses the trained OmniVCus adapter.
 
 ### (d) 2.2-fast-14B model
 
-Both outputs use the same fused Fast DiT, prompt, reference image, and control video,
-with four Euler steps at 16 fps, 49 frames at 832×480, CFG 1, and seed 0.
-The left output uses the official VACE adapter before OmniVCus training.
-The right output uses the trained OmniVCus adapter.
-
 <table align="center" border="0" cellspacing="0" cellpadding="0" style="border-collapse:collapse;border:0;">
 
   <tr>
     <td colspan="2" align="center" style="border:0;padding:6px 10px;font-style:italic;">(d1) a girl from picking apples from a tree.</td>
   </tr>
   <tr>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/11.png" width="500" alt="Depth 11 reference image"></td>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/11_depth.gif" width="500" alt="Depth 11 control video"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/11.png" width="400" alt="Depth 11 reference image"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/11_depth.gif" width="400" alt="Depth 11 control video"></td>
   </tr>
   <tr>
     <td align="center" style="border:0;padding-top:6px;font-weight:700;">Reference Image</td>
     <td align="center" style="border:0;padding-top:6px;font-weight:700;">Depth Video</td>
   </tr>
   <tr>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/11_vace.gif" width="500" alt="Depth 11 with the official VACE adapter"></td>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/11_our.gif" width="500" alt="Depth 11 with the trained OmniVCus adapter"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/11_vace.gif" width="400" alt="Depth 11 with the official VACE adapter"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/11_our.gif" width="400" alt="Depth 11 with the trained OmniVCus adapter"></td>
   </tr>
   <tr>
     <td align="center" style="border:0;padding-top:6px;font-weight:700;">Official VACE (Before OmniVCus Training)</td>
@@ -448,16 +438,16 @@ The right output uses the trained OmniVCus adapter.
     <td colspan="2" align="center" style="border:0;padding:6px 10px;font-style:italic;">(d2) a man picking up tomatoes as with chopsticks</td>
   </tr>
   <tr>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/38.png" width="500" alt="Mask 38 reference image"></td>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/38_mask.gif" width="500" alt="Mask 38 control video"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/38.png" width="400" alt="Mask 38 reference image"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/38_mask.gif" width="400" alt="Mask 38 control video"></td>
   </tr>
   <tr>
     <td align="center" style="border:0;padding-top:6px;font-weight:700;">Reference Image</td>
     <td align="center" style="border:0;padding-top:6px;font-weight:700;">Mask Video</td>
   </tr>
   <tr>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/38_vace.gif" width="500" alt="Mask 38 with the official VACE adapter"></td>
-    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/38_our.gif" width="500" alt="Mask 38 with the trained OmniVCus adapter"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/38_vace.gif" width="400" alt="Mask 38 with the official VACE adapter"></td>
+    <td style="border:0;padding:10px;"><img src="DiffSynth-Studio/gif_demo/14B_2.2_fast/38_our.gif" width="400" alt="Mask 38 with the trained OmniVCus adapter"></td>
   </tr>
   <tr>
     <td align="center" style="border:0;padding-top:6px;font-weight:700;">Official VACE (Before OmniVCus Training)</td>
