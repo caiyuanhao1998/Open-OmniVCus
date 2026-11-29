@@ -232,7 +232,7 @@ Our data construction pipeline needs the following foundation models. Please dow
 ```sh
 # sam2_hiera_large
 cd checkpoints && \
-./download_ckpts.sh && \
+bash download_ckpts.sh && \
 cd ..
 
 # kosmos-2
