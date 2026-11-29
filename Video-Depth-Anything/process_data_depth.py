@@ -193,6 +193,7 @@ def main():
 
     max_frames = None if args.max_len == -1 else int(args.max_len)
 
+    failed_videos = 0
     for idx in tqdm(entry_indexes):
         try:
             entry = entries[idx]
@@ -242,6 +243,7 @@ def main():
             write_depth_video(depth_u8_list, depth_save_path, fps=video_fps)
 
         except Exception as e:
+            failed_videos += 1
             print("===== error ====")
             print("entry idx:", idx)
             try:
@@ -249,6 +251,9 @@ def main():
             except Exception:
                 pass
             print("err:", repr(e))
+
+    if failed_videos:
+        raise SystemExit(f"Worker {args.k}/{args.N} failed to process {failed_videos} video(s).")
 
 
 if __name__ == "__main__":

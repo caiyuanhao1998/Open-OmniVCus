@@ -1,8 +1,10 @@
 import os
 os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
 
+import fcntl
 import json
 import argparse
+from pathlib import Path
 import numpy as np
 import torch
 from tqdm import tqdm
@@ -129,10 +131,13 @@ def main():
         device = torch.device("cpu")
     print(f"Using device: {device}")
 
-    # Load CoTracker
-    cotracker = torch.hub.load(
-        "facebookresearch/co-tracker", args.model_name
-    ).to(device).eval()
+    # Protect the shared Hub cache while a worker downloads or loads CoTracker.
+    hub_dir = Path(torch.hub.get_dir())
+    hub_dir.mkdir(parents=True, exist_ok=True)
+    with (hub_dir / ".cotracker.lock").open("a") as cache_lock:
+        fcntl.flock(cache_lock.fileno(), fcntl.LOCK_EX)
+        cotracker = torch.hub.load("facebookresearch/co-tracker", args.model_name)
+    cotracker = cotracker.to(device).eval()
 
     # ------------------------------------------------------------
     # Build task list
@@ -197,6 +202,7 @@ def main():
     # ------------------------------------------------------------
     # Execute tasks
     # ------------------------------------------------------------
+    failed_videos = 0
     for t in tqdm(tasks, desc=f"rank {args.k}/{args.N}"):
         video_path = t["video_path"]
         out_dir = t["out_dir"]
@@ -267,10 +273,14 @@ def main():
                 json.dump(meta, f, indent=2)
 
         except Exception as e:
+            failed_videos += 1
             print("===== ERROR =====")
             print("Video:", video_path)
             print("Output dir:", out_dir)
             print("Error:", repr(e))
+
+    if failed_videos:
+        raise SystemExit(f"Worker {args.k}/{args.N} failed to process {failed_videos} video(s).")
 
 
 if __name__ == "__main__":

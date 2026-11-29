@@ -154,6 +154,7 @@ def main():
     save_base = os.path.join(args.save_root, json_stem)
     os.makedirs(save_base, exist_ok=True)
 
+    failed_videos = 0
     for idx in tqdm(entry_ids, desc=f"rank {args.k}/{args.N}"):
         entry = entries[idx]
 
@@ -212,10 +213,14 @@ def main():
                 json.dump(meta, mf, indent=2)
 
         except Exception as e:
+            failed_videos += 1
             print("===== error ====")
             print("vid:", vid)
             print("video_path:", video_path)
             print("err:", repr(e))
+
+    if failed_videos:
+        raise SystemExit(f"Worker {args.k}/{args.N} failed to process {failed_videos} video(s).")
 
 
 if __name__ == "__main__":
