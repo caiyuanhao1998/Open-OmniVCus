@@ -27,6 +27,7 @@ class WanTrainingModule(DiffusionTrainingModule):
         shard_model=False,
     ):
         super().__init__()
+        self.extra_inputs = extra_inputs.split(",") if extra_inputs is not None else []
         # Warning
         if not use_gradient_checkpointing:
             warnings.warn("Gradient checkpointing is detected as disabled. To prevent out-of-memory errors, the training framework will forcibly enable gradient checkpointing.")
@@ -38,8 +39,11 @@ class WanTrainingModule(DiffusionTrainingModule):
         audio_processor_config = None
         if audio_processor_path is not None:
             audio_processor_config = ModelConfig(audio_processor_path)
-        elif not shard_model:
-            audio_processor_config = ModelConfig(model_id="Wan-AI/Wan2.2-S2V-14B", origin_file_pattern="wav2vec2-large-xlsr-53-english/")
+        elif "input_audio" in self.extra_inputs or "audio_embeds" in self.extra_inputs:
+            audio_processor_config = ModelConfig(
+                model_id="Wan-AI/Wan2.2-S2V-14B",
+                origin_file_pattern="wav2vec2-large-xlsr-53-english/",
+            )
         self.pipe = WanVideoPipeline.from_pretrained(torch_dtype=torch.bfloat16, device=device, model_configs=model_configs, tokenizer_config=tokenizer_config, audio_processor_config=audio_processor_config)
         self.pipe = self.split_pipeline_units(task, self.pipe, trainable_models, lora_base_model)
         
@@ -57,7 +61,6 @@ class WanTrainingModule(DiffusionTrainingModule):
         # Store other configs
         self.use_gradient_checkpointing = use_gradient_checkpointing
         self.use_gradient_checkpointing_offload = use_gradient_checkpointing_offload
-        self.extra_inputs = extra_inputs.split(",") if extra_inputs is not None else []
         self.fp8_models = fp8_models
         self.task = task
         self.task_to_loss = {
